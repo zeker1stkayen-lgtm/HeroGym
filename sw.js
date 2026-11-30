@@ -1,11 +1,11 @@
-// HeroGym Offline Service Worker v16 (Network-First for HTML, Stale-While-Revalidate for Assets)
-const CACHE_NAME = 'herogym-offline-v16';
+// HeroGym Offline Service Worker v20 (Network-First for HTML, Stale-While-Revalidate for Assets)
+const CACHE_NAME = 'herogym-offline-v20';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   'https://cdn.tailwindcss.com',
-  'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
