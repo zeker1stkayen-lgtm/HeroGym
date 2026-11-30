@@ -1,5 +1,5 @@
-// HeroGym Offline Service Worker v20 (Network-First for HTML, Stale-While-Revalidate for Assets)
-const CACHE_NAME = 'herogym-offline-v20';
+// HeroGym Offline Service Worker v35 (Network-First for HTML, Stale-While-Revalidate for Assets)
+const CACHE_NAME = 'herogym-offline-v35';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
