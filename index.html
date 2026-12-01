@@ -869,6 +869,23 @@
       modal.classList.add('active');
     }
 
+    function openCacheConfirmModal() {
+      const c = modes[mode];
+      const modal = document.getElementById('weightTipModal');
+      modal.style.background = mode === 'dark' ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.45)';
+      modal.innerHTML = `
+        <div class="p-5 rounded-[24px] space-y-4" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};">
+          <div class="text-base font-bold text-center">Точно сбросить кэш?</div>
+          <div class="text-sm text-center" style="color:${c.muted};">Кэш приложения будет очищен, а страница перезагрузится.</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="document.getElementById('weightTipModal').classList.remove('active')" class="py-3 rounded-[18px] text-sm font-semibold cursor-pointer" style="background:${c.elevated}; color:${c.text};">Нет</button>
+            <button onclick="document.getElementById('weightTipModal').classList.remove('active'); forceAppRefresh();" class="py-3 rounded-[18px] text-sm font-semibold cursor-pointer" style="background:${c.recRed}; color:#FFFFFF;">Да</button>
+          </div>
+        </div>
+      `;
+      modal.classList.add('active');
+    }
+
     // 2. NUTRITION (ПИТАНИЕ — 1 screen, no scroll)
     function renderNutritionSummaryInner(c, tot) {
       return `
@@ -1379,6 +1396,23 @@
       modal.classList.add('active');
     }
 
+    function openCacheConfirmModal() {
+      const c = modes[mode];
+      const modal = document.getElementById('weightTipModal');
+      modal.style.background = mode === 'dark' ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.45)';
+      modal.innerHTML = `
+        <div class="p-5 rounded-[24px] space-y-4" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};">
+          <div class="text-base font-bold text-center">Точно сбросить кэш?</div>
+          <div class="text-sm text-center" style="color:${c.muted};">Кэш приложения будет очищен, а страница перезагрузится.</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="document.getElementById('weightTipModal').classList.remove('active')" class="py-3 rounded-[18px] text-sm font-semibold cursor-pointer" style="background:${c.elevated}; color:${c.text};">Нет</button>
+            <button onclick="document.getElementById('weightTipModal').classList.remove('active'); forceAppRefresh();" class="py-3 rounded-[18px] text-sm font-semibold cursor-pointer" style="background:${c.recRed}; color:#FFFFFF;">Да</button>
+          </div>
+        </div>
+      `;
+      modal.classList.add('active');
+    }
+
     function onExerciseFieldInput(idx, field, val) {
       if (!editingWorkout || !editingWorkout.exercises[idx]) return;
       editingWorkout.exercises[idx][field] = (field === 'name' || field === 'muscle') ? val : parseDec(val);
@@ -1514,8 +1548,11 @@
 
       return `
         <div class="px-4 pt-1 pb-2 space-y-2.5">
-          <!-- Profile Top Controls: Ultra-compact Theme Toggle + Cache Refresh (no Профиль title) -->
-          <div class="flex items-center justify-end gap-1.5">
+          <!-- Profile Top Controls: Red Reset Cache Pill (left) + Compact Theme Toggle (right) -->
+          <div class="flex items-center justify-between gap-2">
+            <button id="cacheResetBtn" onclick="openCacheConfirmModal()" class="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition" style="background:${c.recRed}; color:#FFFFFF;">
+              Сбросить кэш
+            </button>
             <div class="inline-flex p-0.5 rounded-full gap-0.5" style="background:${c.card}; border:1px solid ${c.border};">
               <button onclick="setMode('light')" id="theme-light" class="px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 cursor-pointer transition" style="${mode==='light' ? `background:${c.btnBg}; color:${c.btnText};` : `color:${c.muted};`}">
                 ${ic.sun}<span>Светлая</span>
@@ -1524,7 +1561,6 @@
                 ${ic.moon}<span>Тёмная</span>
               </button>
             </div>
-            <button onclick="forceAppRefresh()" title="Обновить приложение" class="p-1.5 rounded-full cursor-pointer" style="background:${c.card}; border:1px solid ${c.border}; color:${c.muted};">${ic.refresh}</button>
           </div>
 
           <!-- Plan (Compact, selected plan on top with orange border) -->
