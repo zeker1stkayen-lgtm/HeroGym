@@ -50,7 +50,15 @@
       -webkit-overflow-scrolling: touch;
     }
     .phone-scroll::-webkit-scrollbar { display: none; }
-    input[type="number" inputmode="decimal" step="any"]::-webkit-inner-spin-button { opacity: 0.35; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
     @keyframes workoutFlash {
       0%   { box-shadow: 0 0 0 0 rgba(255, 159, 10, 0), 0 0 0 rgba(255, 159, 10, 0); }
       30%  { box-shadow: 0 0 0 2px #FF9F0A, 0 0 18px rgba(255, 159, 10, 0.35); }
@@ -134,6 +142,33 @@
       z-index: 80;
       text-align: center;
       box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    @media (min-width: 520px) {
+      body {
+        align-items: center;
+        padding: 16px;
+      }
+      .app-shell {
+        width: 393px;
+        max-width: 393px;
+        height: min(852px, calc(100vh - 32px));
+        min-height: 0;
+        border-radius: 44px;
+        border: 2px solid rgba(128, 128, 138, 0.28);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+        padding-top: 14px;
+        transform: translateZ(0);
+      }
+      .overlay-modal {
+        width: 393px;
+        max-width: 393px;
+        height: min(852px, calc(100vh - 32px));
+        top: 50%;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        border-radius: 44px;
+        padding-top: 20px;
+      }
     }
   </style>
 </head>
@@ -599,9 +634,9 @@
     }
 
     function recoveryFill(c, status) {
-      if (status === 'load') return { fill: c.recRed, op: 0.85 };
-      if (status === 'recovering') return { fill: c.recYellow, op: 0.78 };
-      return { fill: c.recGreen, op: 0.65 };
+      if (status === 'load') return { fill: c.recRed, op: 0.78 };
+      if (status === 'recovering') return { fill: c.recYellow, op: 0.68 };
+      return { fill: c.recGreen, op: 0.50 };
     }
 
     function selectMuscle(slug) {
@@ -633,7 +668,7 @@
           op = rStyle.op;
         }
         const stroke = isSelected ? c.text : c.muscleStroke;
-        const strokeW = isSelected ? 4.5 : 1.5;
+        const strokeW = isSelected ? 3 : 1.1;
         const allD = [...part.common, ...part.left, ...part.right];
         return allD.map(d => `
           <path d="${d}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${strokeW}" stroke-linejoin="round"
@@ -645,9 +680,9 @@
 
     function anatomical2D(c, recMap) {
       return `
-        <div class="grid grid-cols-2 gap-0 items-center mx-auto" style="width:96%;">
-          ${renderMuscleSideSVG(c, MALE_PATHS.front, '47 90 634 1256', recMap)}
-          ${renderMuscleSideSVG(c, MALE_PATHS.back, '767 90 634 1256', recMap)}
+        <div class="grid grid-cols-2 gap-2 items-center mx-auto" style="width:96%;">
+          ${renderMuscleSideSVG(c, MALE_PATHS.front, '40 90 650 1256', recMap)}
+          ${renderMuscleSideSVG(c, MALE_PATHS.back, '758 90 650 1256', recMap)}
         </div>
       `;
     }
@@ -802,7 +837,7 @@
 
             <div class="py-0.5">${anatomical2D(c, recMap)}</div>
 
-            <div class="pt-2 flex items-center justify-between text-base font-medium" style="border-top:1px solid ${c.border}; color:${c.muted};">
+            <div class="pt-2 px-2.5 flex items-center justify-between text-sm font-medium" style="border-top:1px solid ${c.border}; color:${c.muted};">
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${c.recRed};"></span>Нагрузка</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${c.recYellow};"></span>Восстановление</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${c.recGreen};"></span>Готовы</span>
@@ -913,13 +948,7 @@
 
       return `
         <div class="p-4 rounded-[24px] space-y-3" style="background:${c.card}; border:1px solid ${c.border};">
-          <div class="flex items-center justify-between">
-            <span class="text-base font-bold">Вода за день</span>
-            <div class="flex items-center gap-1.5 text-sm">
-              <input type="number" inputmode="decimal" step="any" value="${waterMl}" onchange="onWaterDirectInput(this.value)" class="w-24 text-right text-sm font-bold num px-2.5 py-1 rounded-lg outline-none" style="background:${c.elevated}; border:1px solid ${c.border}; color:${c.text};" />
-              <span style="color:${c.muted};">мл</span>
-            </div>
-          </div>
+          <div class="text-base font-bold text-center">Вода за день</div>
           <div class="flex items-center gap-4">
             <div class="w-16 h-24 shrink-0 flex items-center justify-center">
               <svg viewBox="0 0 64 96" class="w-full h-full">
@@ -987,7 +1016,7 @@
       const tot = calcTotals(selectedNutritionDate);
 
       return `
-        <div class="phone-scroll px-4 pt-2 pb-2 space-y-2.5">
+        <div class="phone-scroll px-4 pt-2 pb-[90px] space-y-2.5">
           <div class="flex items-center justify-between">
             <button onclick="shiftNutritionDate(-1)" class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer" style="background:${c.card}; border:1px solid ${c.border}; color:${c.muted};">${ic.chevL}</button>
             <button onclick="selectNutritionDateDirect(getTodayKey())" class="text-base font-bold cursor-pointer">${formatDateHeaderLabel(selectedNutritionDate)}</button>
@@ -1007,11 +1036,11 @@
               const isSnack = cleanName.toLowerCase().includes('перекус');
               const isNewSnack = m.id === lastAddedMealId;
               return `
-                <div class="p-2 rounded-[20px] space-y-1 ${isNewSnack ? 'snack-enter' : ''}" style="background:${c.card}; border:1px solid ${c.border};">
-                  <div class="flex items-center justify-between text-base">
-                    <span class="font-bold">${cleanName}</span>
-                    <div class="flex items-center gap-2">
-                      <span id="mealKcal_${m.id}" class="font-bold num text-sm">${mkcal} ккал</span>
+                <div class="p-2.5 rounded-[20px] space-y-1.5 ${isNewSnack ? 'snack-enter' : ''}" style="background:${c.card}; border:1px solid ${c.border};">
+                  <div class="relative flex items-center justify-center text-base">
+                    <span class="font-bold text-center">${cleanName}</span>
+                    <div class="absolute right-0 flex items-center gap-2">
+                      <span id="mealKcal_${m.id}" class="font-bold num text-sm" style="color:${c.muted};">${mkcal} ккал</span>
                       ${isSnack ? `<button onclick="deleteMeal(${m.id})" class="p-1 rounded-md cursor-pointer" style="background:${c.elevated}; color:${c.muted};">${ic.x}</button>` : ''}
                     </div>
                   </div>
@@ -1033,8 +1062,7 @@
               `;
             }).join('')}
           </div>
-        </div>
-        <div class="px-4 pb-[90px] pt-1">
+
           <button onclick="addSnack()" class="w-full py-3.5 rounded-[18px] text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-lg" style="background:${c.btnBg}; color:${c.btnText};">
             ${ic.plus}<span>Добавить перекус</span>
           </button>
@@ -1251,22 +1279,24 @@
             </div>
             <div class="pt-2 flex items-center gap-2 text-sm" style="border-top:1px solid ${c.border}; color:${c.muted};">
               <span class="w-2 h-2 rounded-full" style="background:${c.dot};"></span>
-              <span>Дни проведённых тренировок</span>
+              <span>Была тренировка</span>
             </div>
           </div>
 
           <div class="p-4 rounded-[24px] space-y-2.5" style="background:${c.card}; border:1px solid ${c.border};">
-            <div class="text-sm font-bold num">${formatKeyToRu(selectedCalKey)}</div>
+            <div class="text-sm font-bold num text-center">${formatKeyToRu(selectedCalKey)}</div>
             ${dayWorkouts.length ? dayWorkouts.map(w => `
               <div class="space-y-1 pt-1">
                 <div class="text-sm font-semibold">${w.title || w.weekText || 'Тренировка'}</div>
                 ${(w.exercises || []).map(ex => `<div class="text-sm flex justify-between" style="color:${c.muted};"><span>• ${ex.name}</span><span class="num">${ex.weight}×${ex.reps}×${ex.sets}</span></div>`).join('')}
               </div>
-            `).join('') : `<div class="text-sm py-1" style="color:${c.muted};">Тренировок в этот день не записано.</div>`}
-            <div class="pt-2 text-sm font-medium num space-y-1" style="border-top:1px solid ${c.border}; color:${c.muted};">
-              <div>${dayKcal > 0 ? `Питание: <b style="color:${c.text};">${dayKcal} ккал</b>` : `<span style="color:${c.dim};">Питание: не заполнено</span>`}</div>
-              ${(Number(waterByDate[selectedCalKey]) || 0) > 0 ? `<div>Вода: <b style="color:${c.text};">${Number(waterByDate[selectedCalKey])} мл</b></div>` : ''}
-            </div>
+            `).join('') : `<div class="text-sm py-1" style="color:${c.muted};">Тренировок не было</div>`}
+            ${(dayKcal > 0 || (Number(waterByDate[selectedCalKey]) || 0) > 0) ? `
+              <div class="pt-2 text-sm font-medium num space-y-1" style="border-top:1px solid ${c.border}; color:${c.muted};">
+                ${dayKcal > 0 ? `<div>Питание: <b style="color:${c.text};">${dayKcal} ккал</b></div>` : ''}
+                ${(Number(waterByDate[selectedCalKey]) || 0) > 0 ? `<div>Выпито воды: <b style="color:${c.text};">${Number(waterByDate[selectedCalKey])} мл</b></div>` : ''}
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -1569,7 +1599,8 @@
             ${orderedPlans.map(p => {
               const isSel = userProfile.currentGoal === p.id;
               const boxBg = isSel ? c.elevated : 'transparent';
-              const boxBorder = isSel ? `2px solid ${c.dot}` : `1px solid ${c.border}`;
+              const boxBorder = isSel ? `2px solid ${c.dot}` : `2px solid transparent`;
+              const inputBg = isSel ? c.card : c.elevated;
               if (p.id === 'custom') {
                 return `
                   <div data-plan-id="custom" onclick="selectGoalOption('custom')" class="p-2.5 rounded-2xl space-y-1.5 cursor-pointer transition" style="background:${boxBg}; color:${c.text}; border:${boxBorder};">
@@ -1578,9 +1609,9 @@
                       <span id="customPlanKcalLabel" class="num font-bold">${userProfile.customMacros.kcal} ккал</span>
                     </div>
                     <div class="grid grid-cols-3 gap-1.5 text-center" onclick="event.stopPropagation()">
-                      <div><div class="text-xs mb-0.5" style="color:${c.muted};">Белки</div><input type="number" inputmode="decimal" step="any" value="${userProfile.customMacros.p}" oninput="updateCustomMacroLive('p', this.value)" class="w-full py-0.5 rounded-lg text-center text-sm font-bold num outline-none" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};"/></div>
-                      <div><div class="text-xs mb-0.5" style="color:${c.muted};">Жиры</div><input type="number" inputmode="decimal" step="any" value="${userProfile.customMacros.f}" oninput="updateCustomMacroLive('f', this.value)" class="w-full py-0.5 rounded-lg text-center text-sm font-bold num outline-none" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};"/></div>
-                      <div><div class="text-xs mb-0.5" style="color:${c.muted};">Углев.</div><input type="number" inputmode="decimal" step="any" value="${userProfile.customMacros.c}" oninput="updateCustomMacroLive('c', this.value)" class="w-full py-0.5 rounded-lg text-center text-sm font-bold num outline-none" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};"/></div>
+                      <div><div class="text-xs mb-0.5" style="color:${c.muted};">Белки</div><input type="number" inputmode="decimal" step="any" value="${userProfile.customMacros.p}" oninput="updateCustomMacroLive('p', this.value)" class="w-full py-1 rounded-lg text-center text-sm font-bold num outline-none" style="background:${inputBg}; color:${c.text};"/></div>
+                      <div><div class="text-xs mb-0.5" style="color:${c.muted};">Жиры</div><input type="number" inputmode="decimal" step="any" value="${userProfile.customMacros.f}" oninput="updateCustomMacroLive('f', this.value)" class="w-full py-1 rounded-lg text-center text-sm font-bold num outline-none" style="background:${inputBg}; color:${c.text};"/></div>
+                      <div><div class="text-xs mb-0.5" style="color:${c.muted};">Углев.</div><input type="number" inputmode="decimal" step="any" value="${userProfile.customMacros.c}" oninput="updateCustomMacroLive('c', this.value)" class="w-full py-1 rounded-lg text-center text-sm font-bold num outline-none" style="background:${inputBg}; color:${c.text};"/></div>
                     </div>
                   </div>
                 `;
@@ -1607,12 +1638,9 @@
 
           <!-- Body Measurements Dropdown -->
           <div class="p-3 rounded-[22px] space-y-2.5" style="background:${c.card}; border:1px solid ${c.border};">
-            <button onclick="measureDropdownOpen=!measureDropdownOpen; render();" class="w-full flex items-center justify-between cursor-pointer">
-              <div class="text-left">
-                <div class="text-base font-bold">Замеры тела (Текущие и Цель)</div>
-                <div class="text-sm font-medium" style="color:${c.muted};">6 зон · заполнить и сохранить</div>
-              </div>
-              <span class="transition-transform ${measureDropdownOpen ? 'rotate-180' : ''}" style="color:${c.muted};">${ic.chevD}</span>
+            <button onclick="measureDropdownOpen=!measureDropdownOpen; render();" class="relative w-full flex items-center justify-center py-0.5 cursor-pointer">
+              <div class="text-base font-bold text-center">Замеры тела</div>
+              <span class="absolute right-0 transition-transform ${measureDropdownOpen ? 'rotate-180' : ''}" style="color:${c.muted};">${ic.chevD}</span>
             </button>
             ${measureDropdownOpen ? `
               <div class="pt-2 space-y-2" style="border-top:1px solid ${c.border};">
@@ -1641,12 +1669,9 @@
 
           <!-- Measurement History Nested Dropdown -->
           <div id="profileHistoryCard" class="p-3 rounded-[22px] space-y-2.5" style="background:${c.card}; border:1px solid ${c.border};">
-            <button onclick="historyDropdownOpen=!historyDropdownOpen; render();" class="w-full flex items-center justify-between cursor-pointer">
-              <div class="text-left">
-                <div class="text-base font-bold">История замеров (${measurementHistory.length})</div>
-                <div class="text-sm font-medium" style="color:${c.muted};">Нажми, чтобы увидеть даты</div>
-              </div>
-              <span class="transition-transform ${historyDropdownOpen ? 'rotate-180' : ''}" style="color:${c.muted};">${ic.chevD}</span>
+            <button onclick="historyDropdownOpen=!historyDropdownOpen; render();" class="relative w-full flex items-center justify-center py-0.5 cursor-pointer">
+              <div class="text-base font-bold text-center">История замеров (${measurementHistory.length})</div>
+              <span class="absolute right-0 transition-transform ${historyDropdownOpen ? 'rotate-180' : ''}" style="color:${c.muted};">${ic.chevD}</span>
             </button>
             ${historyDropdownOpen ? `
               <div class="pt-2 space-y-2" style="border-top:1px solid ${c.border};">
