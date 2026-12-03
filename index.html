@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="HeroGym">
+  <meta name="apple-mobile-web-app-title" content="YusGym">
   <meta name="theme-color" id="metaThemeColor" content="#000000">
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="https://img.icons8.com/color/192/deadknight.png">
-  <title>HeroGym</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/logo.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <title>YusGym</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2306,7 +2307,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `herogym-${getTodayKey()}.json`;
+      a.download = `yusgym-${getTodayKey()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -2737,7 +2738,7 @@
         ob.innerHTML = `
           <div class="my-auto space-y-4">
             <div class="text-center space-y-1">
-              <div class="text-[22px] font-bold">HeroGym</div>
+              <div class="text-[22px] font-bold">YusGym</div>
               <div class="text-sm" style="color:${c.muted};">Укажите параметры для расчёта нормы</div>
             </div>
             <div class="p-4 rounded-[24px] space-y-3" style="background:${c.card}; border:1px solid ${c.border};">
