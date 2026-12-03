@@ -6,3 +6,4 @@ ai-design-skills-main/
 .vscode/
 .agents/
 server.js
+node_modules/
