@@ -1,5 +1,5 @@
-// YusGym Offline Service Worker v48 (Network-First for HTML, Stale-While-Revalidate for Assets)
-const CACHE_NAME = 'yusgym-offline-v48';
+// YusGym Offline Service Worker v49 (Network-First for HTML, Stale-While-Revalidate for Assets)
+const CACHE_NAME = 'yusgym-offline-v49';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
