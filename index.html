@@ -102,25 +102,15 @@
     }
     button:active:not(:disabled), [data-plan-id]:active { transform: scale(0.97); }
     @keyframes tabEnterRight {
-      from { opacity: 0.25; transform: translate3d(34%, 0, 0); }
+      from { opacity: 0.4; transform: translate3d(22px, 0, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     @keyframes tabEnterLeft {
-      from { opacity: 0.25; transform: translate3d(-34%, 0, 0); }
+      from { opacity: 0.4; transform: translate3d(-22px, 0, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
-    @keyframes tabExitLeft {
-      from { opacity: 1; transform: translate3d(0, 0, 0); }
-      to   { opacity: 0; transform: translate3d(-28%, 0, 0); }
-    }
-    @keyframes tabExitRight {
-      from { opacity: 1; transform: translate3d(0, 0, 0); }
-      to   { opacity: 0; transform: translate3d(28%, 0, 0); }
-    }
-    .tab-enter-right { animation: tabEnterRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; will-change: transform, opacity; }
-    .tab-enter-left  { animation: tabEnterLeft  0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; will-change: transform, opacity; }
-    .tab-exit-left   { animation: tabExitLeft   0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; will-change: transform, opacity; }
-    .tab-exit-right  { animation: tabExitRight  0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; will-change: transform, opacity; }
+    .tab-enter-right { animation: tabEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+    .tab-enter-left  { animation: tabEnterLeft  0.24s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
     @keyframes sheetEnter {
       from { opacity: 0; transform: translateY(20px); }
       to   { opacity: 1; transform: translateY(0); }
@@ -2930,36 +2920,19 @@
       const tabChanged = lastRenderedTab !== activeTab;
       const prevScrollEl = document.querySelector('.phone-scroll');
       const prevScrollTop = (!tabChanged && prevScrollEl) ? prevScrollEl.scrollTop : 0;
-      const goingLeft = prevIdx >= 0 && nextIdx < prevIdx;
-      const enterCls = tabChanged ? (goingLeft ? 'tab-enter-left' : 'tab-enter-right') : '';
-      const exitCls = tabChanged ? (goingLeft ? 'tab-exit-right' : 'tab-exit-left') : '';
+      const enterCls = tabChanged ? (prevIdx >= 0 && nextIdx < prevIdx ? 'tab-enter-left' : 'tab-enter-right') : '';
       lastRenderedTab = activeTab;
 
       const mount = document.getElementById('mainMount');
-      const nextHTML = buildTabHTML(activeTab, c);
-
-      if (tabChanged && typeof document.createElement === 'function' && mount.firstElementChild && typeof mount.firstElementChild.cloneNode === 'function') {
-        const prevChild = mount.firstElementChild;
-        const exitWrap = document.createElement('div');
-        exitWrap.className = `absolute inset-0 flex flex-col min-h-0 pointer-events-none ${exitCls}`;
-        exitWrap.appendChild(prevChild.cloneNode(true));
-
-        const enterWrap = document.createElement('div');
-        enterWrap.className = `relative flex-1 flex flex-col min-h-0 ${enterCls}`;
-        enterWrap.innerHTML = nextHTML;
-
-        mount.innerHTML = '';
-        mount.appendChild(exitWrap);
-        mount.appendChild(enterWrap);
-        setTimeout(() => {
-          if (exitWrap.parentNode === mount) mount.removeChild(exitWrap);
-        }, 330);
-      } else {
-        mount.innerHTML = nextHTML;
-        if (!tabChanged && prevScrollTop > 0) {
-          const nextScrollEl = document.querySelector('.phone-scroll');
-          if (nextScrollEl) nextScrollEl.scrollTop = prevScrollTop;
-        }
+      mount.innerHTML = buildTabHTML(activeTab, c);
+      if (!tabChanged && prevScrollTop > 0) {
+        const nextScrollEl = document.querySelector('.phone-scroll');
+        if (nextScrollEl) nextScrollEl.scrollTop = prevScrollTop;
+      }
+      if (enterCls && mount.classList) {
+        mount.classList.remove('tab-enter-right', 'tab-enter-left');
+        void mount.offsetWidth;
+        mount.classList.add(enterCls);
       }
 
       renderTabBar(tabChanged, prevIdx);
@@ -3072,137 +3045,36 @@
         return !!(target && target.closest('input, textarea, select, [contenteditable="true"]'));
       };
 
-      let startX = 0, startY = 0, startTime = 0, lock = null, lastDx = 0;
-      let curPane = null, peekPane = null, activeDir = 0, peekTab = null, swipeFinishTimer = null;
-
-      const cleanupPanes = (keepPane) => {
-        if (swipeFinishTimer) { clearTimeout(swipeFinishTimer); swipeFinishTimer = null; }
-        const source = keepPane || curPane;
-        if (source) {
-          const frag = document.createDocumentFragment();
-          while (source.firstChild) frag.appendChild(source.firstChild);
-          mainMount.innerHTML = '';
-          mainMount.appendChild(frag);
-        }
-        curPane = null;
-        peekPane = null;
-        activeDir = 0;
-        peekTab = null;
-      };
-
-      const setupPanes = () => {
-        if (curPane) return;
-        const pane = document.createElement('div');
-        pane.className = 'absolute inset-0 flex flex-col min-h-0';
-        pane.style.willChange = 'transform';
-        while (mainMount.firstChild) pane.appendChild(mainMount.firstChild);
-        mainMount.appendChild(pane);
-        curPane = pane;
-      };
-
-      const ensurePeekPane = (dir) => {
-        if (activeDir === dir && peekPane) return;
-        if (peekPane && peekPane.parentNode) peekPane.parentNode.removeChild(peekPane);
-        activeDir = dir;
-        peekTab = getAdjacentTab(dir);
-        if (!peekTab) { peekPane = null; return; }
-        const pane = document.createElement('div');
-        pane.className = 'absolute inset-0 flex flex-col min-h-0';
-        pane.style.willChange = 'transform';
-        pane.style.left = dir === 1 ? '100%' : '-100%';
-        pane.innerHTML = buildTabHTML(peekTab, modes[mode] || modes.dark);
-        mainMount.appendChild(pane);
-        peekPane = pane;
-      };
+      let startX = 0, startY = 0, startTime = 0, tracking = false;
 
       mainMount.addEventListener('touchstart', (e) => {
         if (e.touches.length !== 1 || isBlockedTarget(e.target)) {
-          lock = 'blocked';
+          tracking = false;
           return;
         }
-        if (swipeFinishTimer) cleanupPanes(null);
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         startTime = Date.now();
-        lock = null;
-        lastDx = 0;
+        tracking = true;
       }, { passive: true });
 
-      mainMount.addEventListener('touchmove', (e) => {
-        if (lock === 'blocked' || lock === 'v' || e.touches.length !== 1) return;
-        const dx = e.touches[0].clientX - startX;
-        const dy = e.touches[0].clientY - startY;
-        if (lock === null) {
-          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-          lock = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'h' : 'v';
-          if (lock === 'v') return;
-          setupPanes();
-        }
-        lastDx = dx;
-        const dir = dx < 0 ? 1 : -1;
-        ensurePeekPane(dir);
-        const width = mainMount.clientWidth || 390;
-        const tx = peekTab ? Math.max(-width, Math.min(width, dx)) : dx * 0.24;
-        if (curPane) {
-          curPane.style.transition = 'none';
-          curPane.style.transform = `translate3d(${tx}px, 0, 0)`;
-        }
-        if (peekPane) {
-          peekPane.style.transition = 'none';
-          peekPane.style.transform = `translate3d(${tx}px, 0, 0)`;
-        }
-        const thumb = document.getElementById('tabPillThumb');
-        const curNavIdx = SWIPE_TABS.indexOf(activeTab === 'settings' ? 'profile' : activeTab);
-        if (thumb && curNavIdx >= 0 && peekTab && SWIPE_TABS.includes(peekTab)) {
-          const progress = Math.max(-1, Math.min(1, -tx / width));
-          thumb.style.transition = 'none';
-          thumb.style.transform = `translateX(${(curNavIdx + progress) * 100}%)`;
-        }
-      }, { passive: true });
-
-      const finishMainSwipe = (cancelled) => {
-        if (lock !== 'h') { lock = null; return; }
-        const dx = lastDx;
-        const width = mainMount.clientWidth || 390;
+      mainMount.addEventListener('touchend', (e) => {
+        if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
         const elapsed = Math.max(1, Date.now() - startTime);
         const velocity = Math.abs(dx) / elapsed;
-        const shouldCommit = !cancelled && !!peekTab && (Math.abs(dx) >= width * 0.24 || (Math.abs(dx) >= 28 && velocity >= 0.28));
-        lock = null;
-
-        const ease = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-        const thumb = document.getElementById('tabPillThumb');
-        const prevNavIdx = SWIPE_TABS.indexOf(activeTab === 'settings' ? 'profile' : activeTab);
-
-        if (shouldCommit) {
-          const targetTx = activeDir === 1 ? -width : width;
-          const nextTab = peekTab;
-          const targetNavIdx = SWIPE_TABS.indexOf(nextTab);
-          if (curPane) { curPane.style.transition = ease; curPane.style.transform = `translate3d(${targetTx}px, 0, 0)`; }
-          if (peekPane) { peekPane.style.transition = ease; peekPane.style.transform = `translate3d(${targetTx}px, 0, 0)`; }
-          if (thumb && targetNavIdx >= 0) {
-            thumb.style.transition = 'transform 0.42s linear(0, 0.012, 0.048 2.2%, 0.188 4.8%, 0.805 13.8%, 0.996 18.2%, 1.078 22.8%, 1.095 25.5%, 1.091 28.4%, 1.045 35.8%, 1.008 43.2%, 0.993 50.6%, 0.992 58.2%, 1.001 73%, 1)';
-            thumb.style.transform = `translateX(${targetNavIdx * 100}%)`;
+        if (Math.abs(dx) > Math.abs(dy) * 1.35 && (Math.abs(dx) >= 42 || (Math.abs(dx) >= 24 && velocity >= 0.3))) {
+          const nextTab = getAdjacentTab(dx < 0 ? 1 : -1);
+          if (nextTab) {
+            haptic(10);
+            switchTab(nextTab);
           }
-          haptic(10);
-          swipeFinishTimer = setTimeout(() => {
-            activeTab = nextTab;
-            lastRenderedTab = nextTab;
-            cleanupPanes(peekPane);
-            renderTabBar(false, prevNavIdx);
-          }, 365);
-        } else {
-          if (curPane) { curPane.style.transition = ease; curPane.style.transform = 'translate3d(0, 0, 0)'; }
-          if (peekPane) { peekPane.style.transition = ease; peekPane.style.transform = 'translate3d(0, 0, 0)'; }
-          if (thumb && prevNavIdx >= 0) {
-            thumb.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-            thumb.style.transform = `translateX(${prevNavIdx * 100}%)`;
-          }
-          swipeFinishTimer = setTimeout(() => cleanupPanes(curPane), 365);
         }
-      };
+      }, { passive: true });
 
-      mainMount.addEventListener('touchend', () => finishMainSwipe(false), { passive: true });
-      mainMount.addEventListener('touchcancel', () => finishMainSwipe(true), { passive: true });
+      mainMount.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
 
       let navStartX = 0, navStartY = 0, suppressNextNavClick = false;
       tabBarMount.addEventListener('touchstart', (e) => {
@@ -3215,7 +3087,7 @@
         if (!e.changedTouches || !e.changedTouches.length) return;
         const dx = e.changedTouches[0].clientX - navStartX;
         const dy = e.changedTouches[0].clientY - navStartY;
-        if (Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy) * 1.2) {
           const nextTab = getAdjacentTab(dx < 0 ? 1 : -1);
           if (nextTab) {
             suppressNextNavClick = true;
