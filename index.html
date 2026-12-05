@@ -47,6 +47,7 @@
     .phone-scroll {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior-y: contain;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
@@ -61,12 +62,30 @@
       appearance: textfield;
     }
     @keyframes workoutFlash {
-      0%   { box-shadow: 0 0 0 0 rgba(255, 159, 10, 0), 0 0 0 rgba(255, 159, 10, 0); }
-      30%  { box-shadow: 0 0 0 2px #FF9F0A, 0 0 18px rgba(255, 159, 10, 0.35); }
-      50%  { box-shadow: 0 0 0 2px #FF9F0A, 0 0 14px rgba(255, 159, 10, 0.25); }
-      100% { box-shadow: 0 0 0 0 rgba(255, 159, 10, 0), 0 0 0 rgba(255, 159, 10, 0); }
+      0%, 100% { opacity: 0; }
+      25%, 55% { opacity: 1; }
     }
-    .workout-flash { animation: workoutFlash 2.4s ease-in-out forwards; }
+    .workout-flash { position: relative; }
+    .workout-flash::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 2px solid #FF9F0A;
+      pointer-events: none;
+      animation: workoutFlash 2.2s ease-in-out forwards;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, [data-plan-id]:focus-visible {
+      outline: 2px solid #FF9F0A;
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
     button, [data-plan-id] {
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, opacity 0.2s ease;
     }
@@ -209,7 +228,7 @@
       },
       dark: {
         bg: '#000000', card: '#161618', elevated: '#222226', border: 'rgba(255,255,255,0.09)',
-        text: '#FFFFFF', muted: '#98989F', dim: '#71717A', btnBg: '#FFFFFF', btnText: '#000000',
+        text: '#FFFFFF', muted: '#98989F', dim: '#8A8A93', btnBg: '#FFFFFF', btnText: '#000000',
         muscleBase: '#222226', muscleStroke: '#3A3A3C',
         good: '#30D158', warn: '#FFD60A', dot: '#FF9F0A',
         colP: '#3B82F6', colF: '#F59E0B', colC: '#22C55E',
@@ -913,13 +932,16 @@
             <div class="relative text-center space-y-0.5">
               <div class="text-base font-bold">Вес сегодня</div>
               <div class="text-sm font-semibold num" style="color:${c.dim};">Цель: ${Number(userProfile.targetWeight).toFixed(1)} кг</div>
-              <button onclick="openWeightTipModal()" class="absolute right-0 top-0 p-1 rounded-full cursor-pointer" style="color:${c.muted};" title="Рекомендации">${ic.info}</button>
+              <button onclick="openWeightTipModal()" aria-label="Рекомендации по весу" class="absolute -right-2 -top-2 p-2.5 rounded-full cursor-pointer" style="color:${c.muted};" title="Рекомендации">${ic.info}</button>
             </div>
-            <div class="flex items-center gap-2">
-              <input id="weightInputLive" type="number" inputmode="decimal" step="any" min="0" max="300" value="${userProfile.currentWeight}" onkeydown="if(['-','+','e','E'].includes(event.key))event.preventDefault()" oninput="sanitizeDecEl(this, 3, 2, 300)" class="w-28 py-2 px-3 rounded-xl text-[22px] font-bold num text-center outline-none" style="background:${c.elevated}; border:1px solid ${c.border}; color:${c.text};" />
-              <button onclick="commitWeightEntry()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" style="background:${c.btnBg}; color:${c.btnText};">
+            <div class="flex items-stretch p-1 rounded-2xl gap-1" style="background:${c.elevated}; border:1px solid ${c.border};">
+              <button onclick="commitWeightEntry()" class="flex-1 min-h-[44px] px-4 rounded-xl text-sm font-semibold cursor-pointer" style="background:${c.btnBg}; color:${c.btnText};">
                 Зафиксировать
               </button>
+              <label for="weightInputLive" class="flex items-center justify-center gap-1 px-3.5 min-h-[44px] min-w-[108px] rounded-xl cursor-text">
+                <input id="weightInputLive" type="number" inputmode="decimal" step="any" min="0" max="300" value="${userProfile.currentWeight}" onkeydown="if(['-','+','e','E'].includes(event.key))event.preventDefault()" oninput="sanitizeDecEl(this, 3, 2, 300)" aria-label="Текущий вес в килограммах" class="w-16 bg-transparent text-[20px] font-bold num text-right outline-none" style="color:${c.text};" />
+                <span class="text-xs font-semibold select-none" style="color:${c.muted};">кг</span>
+              </label>
             </div>
             <div class="pt-1">${renderWeightSVG(c)}</div>
           </div>
@@ -1102,9 +1124,9 @@
       return `
         <div class="phone-scroll px-4 pt-2 space-y-2.5" style="padding-bottom: calc(96px + env(safe-area-inset-bottom));">
           <div class="flex items-center justify-between">
-            <button onclick="shiftNutritionDate(-1)" class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer" style="background:${c.card}; border:1px solid ${c.border}; color:${c.muted};">${ic.chevL}</button>
-            <button onclick="selectNutritionDateDirect(getTodayKey())" class="text-base font-bold cursor-pointer">${formatDateHeaderLabel(selectedNutritionDate)}</button>
-            <button onclick="shiftNutritionDate(1)" ${isToday ? 'disabled' : ''} class="w-8 h-8 rounded-lg flex items-center justify-center ${isToday ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}" style="background:${c.card}; border:1px solid ${c.border}; color:${c.muted};">${ic.chevR}</button>
+            <button onclick="shiftNutritionDate(-1)" aria-label="Предыдущий день" class="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer" style="background:${c.card}; border:1px solid ${c.border}; color:${c.muted};">${ic.chevL}</button>
+            <button onclick="selectNutritionDateDirect(getTodayKey())" class="text-base font-bold cursor-pointer px-2 py-1.5 rounded-lg">${formatDateHeaderLabel(selectedNutritionDate)}</button>
+            <button onclick="shiftNutritionDate(1)" aria-label="Следующий день" ${isToday ? 'disabled' : ''} class="w-10 h-10 rounded-xl flex items-center justify-center ${isToday ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}" style="background:${c.card}; border:1px solid ${c.border}; color:${c.muted};">${ic.chevR}</button>
           </div>
 
           <div id="nutritionDaySummary" class="px-3.5 py-2 rounded-xl flex items-center justify-between" style="background:${c.card}; border:1px solid ${c.border};">
@@ -1293,8 +1315,8 @@
                 <span class="text-sm" style="color:${c.muted};">${w.title || w.weekText || ''}</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <button onclick="openEditWorkoutModal('${w.id}')" class="p-1.5 rounded-lg cursor-pointer" style="background:${c.elevated}; color:${c.muted};">${ic.edit}</button>
-                <button onclick="deleteWorkout('${w.id}')" class="p-1.5 rounded-lg cursor-pointer" style="background:${c.elevated}; color:${c.muted};">${ic.trash}</button>
+                <button onclick="openEditWorkoutModal('${w.id}')" aria-label="Редактировать тренировку" class="p-2.5 rounded-xl cursor-pointer" style="background:${c.elevated}; color:${c.muted};">${ic.edit}</button>
+                <button onclick="deleteWorkout('${w.id}')" aria-label="Удалить тренировку" class="p-2.5 rounded-xl cursor-pointer" style="background:${c.elevated}; color:${c.muted};">${ic.trash}</button>
               </div>
             </div>
             <div class="space-y-1.5 text-sm">
@@ -1341,7 +1363,7 @@
         <div class="space-y-3">
           <div class="p-3.5 rounded-[24px] space-y-3" style="background:${c.card}; border:1px solid ${c.border};">
             <div class="flex items-center justify-between text-base font-bold">
-              <button onclick="calMonth--; if(calMonth<0){calMonth=11;calYear--;} render();" class="p-1.5 rounded-lg cursor-pointer" style="background:${c.elevated};">${ic.chevL}</button>
+              <button onclick="calMonth--; if(calMonth<0){calMonth=11;calYear--;} render();" aria-label="Предыдущий месяц" class="p-2.5 rounded-xl cursor-pointer" style="background:${c.elevated};">${ic.chevL}</button>
               <div class="flex items-center gap-2">
                 <span>${monthsRu[calMonth]} ${calYear}</span>
                 <button onclick="const n=new Date(); calYear=n.getFullYear(); calMonth=n.getMonth(); selectedCalKey=getTodayKey(); render();" class="text-sm font-semibold px-2 py-0.5 rounded-md cursor-pointer" style="background:${c.elevated}; color:${c.muted};">Сегодня</button>
@@ -1596,6 +1618,17 @@
       checkOnboarding();
     }
 
+    function getExercisePrevHTML(idx, ex, prev) {
+      if (!prev) return '';
+      const c = modes[mode];
+      return `
+        <div class="p-2.5 rounded-xl flex items-center justify-between text-sm" style="background:${c.elevated};">
+          <div class="num" style="color:${c.muted};">${prev.date}: <b style="color:${c.text};">${prev.weight}×${prev.reps}×${prev.sets}</b></div>
+          <div id="progressBadge_${idx}">${renderProgressBadge(ex, prev)}</div>
+        </div>
+      `;
+    }
+
     function onExerciseFieldInput(idx, field, elOrVal) {
       if (!editingWorkout || !editingWorkout.exercises[idx]) return;
       if (field === 'name' || field === 'muscle' || field === 'note') {
@@ -1610,8 +1643,24 @@
           editingWorkout.exercises[idx][field] = isEl ? sanitizeDecEl(elOrVal, 3, 2, maxV) : Math.min(maxV, Math.round(parseDec(rawVal) * 100) / 100);
         }
       }
-      if (field === 'name' || field === 'muscle') { renderWorkoutForm(); return; }
       const ex = editingWorkout.exercises[idx];
+      if (field === 'name') {
+        const prev = findExerciseHistory(ex.name, editingWorkout.id)[0];
+        const prevWrap = document.getElementById(`exercisePrevWrap_${idx}`);
+        if (prevWrap) prevWrap.innerHTML = getExercisePrevHTML(idx, ex, prev);
+        return;
+      }
+      if (field === 'muscle') {
+        const c = modes[mode];
+        const history = findMuscleGroupHistory(ex.muscle, editingWorkout.id);
+        const histWrap = document.getElementById(`exerciseHistoryBtnWrap_${idx}`);
+        if (histWrap) {
+          histWrap.innerHTML = history.length > 0
+            ? `<button type="button" onclick="openExerciseHistoryModal(${idx})" class="text-sm font-semibold underline cursor-pointer" style="color:${c.muted};">История (${history.length})</button>`
+            : '';
+        }
+        return;
+      }
       const prev = findExerciseHistory(ex.name, editingWorkout.id)[0];
       const badgeEl = document.getElementById(`progressBadge_${idx}`);
       if (badgeEl) badgeEl.innerHTML = renderProgressBadge(ex, prev);
@@ -1670,7 +1719,6 @@
     function renderWorkoutForm() {
       if (!editingWorkout) return;
       const c = modes[mode];
-      updateExerciseListSuggestions();
       const modal = document.getElementById('workoutModal');
       modal.style.background = c.bg;
       modal.style.color = c.text;
@@ -1688,22 +1736,17 @@
             <div class="flex justify-between items-center text-sm">
               <span class="font-semibold">Упражнение #${idx + 1}</span>
               <div class="flex items-center gap-2">
-                ${history.length > 0 ? `<button type="button" onclick="openExerciseHistoryModal(${idx})" class="text-sm font-semibold underline cursor-pointer" style="color:${c.muted};">История (${history.length})</button>` : ''}
+                <span id="exerciseHistoryBtnWrap_${idx}">${history.length > 0 ? `<button type="button" onclick="openExerciseHistoryModal(${idx})" class="text-sm font-semibold underline cursor-pointer" style="color:${c.muted};">История (${history.length})</button>` : ''}</span>
                 ${editingWorkout.exercises.length > 1 ? `<button type="button" onclick="removeExerciseFromDraft(${idx})" class="text-sm cursor-pointer" style="color:${c.recRed};">Удалить</button>` : ''}
               </div>
             </div>
             <div class="grid grid-cols-12 gap-2">
-              <input type="text" list="exerciseListSuggestions" oninput="onExerciseFieldInput(${idx}, 'name', this.value)" value="${ex.name}" placeholder="Название" class="col-span-7 p-2 rounded-xl text-sm font-semibold outline-none" style="background:${c.elevated}; border:1px solid ${c.border}; color:${c.text};"/>
-              <select onchange="onExerciseFieldInput(${idx}, 'muscle', this.value)" class="col-span-5 p-2 rounded-xl text-sm outline-none" style="background:${c.elevated}; border:1px solid ${c.border}; color:${c.text};">
+              <input type="text" inputmode="text" autocomplete="off" oninput="onExerciseFieldInput(${idx}, 'name', this.value)" value="${(ex.name || '').replace(/"/g, '&quot;')}" placeholder="Название упражнения" class="col-span-7 min-w-0 h-11 px-3 rounded-xl text-sm font-semibold outline-none box-border focus:ring-2 focus:ring-white/20 transition-shadow" style="background:${c.elevated}; border:1px solid ${c.border}; color:${c.text};"/>
+              <select onchange="onExerciseFieldInput(${idx}, 'muscle', this.value)" class="col-span-5 min-w-0 h-11 px-2.5 rounded-xl text-sm font-medium outline-none box-border focus:ring-2 focus:ring-white/20 transition-shadow" style="background:${c.elevated}; border:1px solid ${c.border}; color:${c.text}; color-scheme:${mode === 'dark' ? 'dark' : 'light'};">
                 ${muscleOpts.map(([val, lbl]) => `<option value="${val}" ${normalizedMuscle===val?'selected':''}>${lbl}</option>`).join('')}
               </select>
             </div>
-            ${prev ? `
-              <div class="p-2.5 rounded-xl flex items-center justify-between text-sm" style="background:${c.elevated};">
-                <div class="num" style="color:${c.muted};">${prev.date}: <b style="color:${c.text};">${prev.weight}×${prev.reps}×${prev.sets}</b></div>
-                <div id="progressBadge_${idx}">${renderProgressBadge(ex, prev)}</div>
-              </div>
-            ` : ''}
+            <div id="exercisePrevWrap_${idx}">${getExercisePrevHTML(idx, ex, prev)}</div>
             <div class="grid grid-cols-4 gap-2 text-center text-sm">
               <div><div style="color:${c.muted};">Вес</div><input type="number" inputmode="decimal" step="any" min="0" max="999.99" placeholder="0" value="${ex.weight ?? ''}" onkeydown="if(['-','+','e','E'].includes(event.key))event.preventDefault()" oninput="onExerciseFieldInput(${idx},'weight',this)" class="w-full p-1.5 rounded-xl text-sm font-bold num text-center outline-none" style="background:${c.elevated}; color:${c.text};"/></div>
               <div><div style="color:${c.muted};">Повт.</div><input type="number" inputmode="decimal" step="any" min="0" max="999.99" placeholder="0" value="${ex.reps ?? ''}" onkeydown="if(['-','+','e','E'].includes(event.key))event.preventDefault()" oninput="onExerciseFieldInput(${idx},'reps',this)" class="w-full p-1.5 rounded-xl text-sm font-bold num text-center outline-none" style="background:${c.elevated}; color:${c.text};"/></div>
@@ -1718,17 +1761,17 @@
       modal.innerHTML = `
         <div class="flex items-center justify-between pb-3 mb-3" style="border-bottom:1px solid ${c.border};">
           <span class="text-base font-bold">Запись тренировки</span>
-          <button onclick="closeWorkoutModal()" class="p-1 cursor-pointer" style="color:${c.muted};">${ic.x}</button>
+          <button onclick="closeWorkoutModal()" aria-label="Закрыть" class="w-9 h-9 flex items-center justify-center rounded-full cursor-pointer" style="color:${c.muted};">${ic.x}</button>
         </div>
         <div class="space-y-3 flex-1">
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="text-sm block mb-1" style="color:${c.muted};">Дата</label>
-              <input type="date" value="${editingWorkout.date}" oninput="editingWorkout.date=this.value; editingWorkout.dateFormatted=formatKeyToRu(this.value)" class="w-full p-2.5 rounded-xl text-sm font-semibold outline-none" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};"/>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="min-w-0">
+              <label class="text-xs font-medium block mb-1.5" style="color:${c.muted};">Дата</label>
+              <input type="date" value="${editingWorkout.date}" oninput="editingWorkout.date=this.value; editingWorkout.dateFormatted=formatKeyToRu(this.value)" class="w-full min-w-0 h-11 px-3 rounded-[14px] text-sm font-semibold outline-none box-border appearance-none focus:ring-2 focus:ring-white/20 transition-shadow" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text}; color-scheme:${mode === 'dark' ? 'dark' : 'light'};"/>
             </div>
-            <div>
-              <label class="text-sm block mb-1" style="color:${c.muted};">Название</label>
-              <input type="text" placeholder="Например: Грудь и трицепс" value="${editingWorkout.title || editingWorkout.weekText || ''}" oninput="editingWorkout.title=this.value; editingWorkout.weekText=this.value" class="w-full p-2.5 rounded-xl text-sm font-semibold outline-none" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};"/>
+            <div class="min-w-0">
+              <label class="text-xs font-medium block mb-1.5" style="color:${c.muted};">Название</label>
+              <input type="text" autocomplete="off" placeholder="Грудь и трицепс" value="${(editingWorkout.title || editingWorkout.weekText || '').replace(/"/g, '&quot;')}" oninput="editingWorkout.title=this.value; editingWorkout.weekText=this.value" class="w-full min-w-0 h-11 px-3 rounded-[14px] text-sm font-semibold outline-none box-border appearance-none focus:ring-2 focus:ring-white/20 transition-shadow" style="background:${c.card}; border:1px solid ${c.border}; color:${c.text};"/>
             </div>
           </div>
           ${exercisesHTML}
@@ -2856,7 +2899,7 @@
         <div class="absolute bottom-3.5 left-4 right-4 z-30" style="padding-bottom: env(safe-area-inset-bottom);">
           <div class="relative p-1.5 rounded-full shadow-2xl" style="background:${pillBg}; backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); border:1px solid ${pillBorder};">
             <div class="relative grid grid-cols-4 gap-1">
-              <div id="tabPillThumb" class="absolute inset-y-0 left-0 w-1/4 rounded-full pointer-events-none" style="background:${pillThumbBg}; transform:translateX(${startThumbIdx * 100}%); transition: transform 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.15);"></div>
+              <div id="tabPillThumb" class="absolute inset-y-0 left-0 w-1/4 rounded-full pointer-events-none" style="background:${pillThumbBg}; transform:translateX(${startThumbIdx * 100}%); transition: transform 0.45s linear(0, 0.012, 0.048 2.2%, 0.188 4.8%, 0.805 13.8%, 0.996 18.2%, 1.078 22.8%, 1.095 25.5%, 1.091 28.4%, 1.045 35.8%, 1.008 43.2%, 0.993 50.6%, 0.992 58.2%, 1.001 73%, 1);"></div>
               ${navItems.map(([id, icon, label]) => {
                 const act = navVisualTab === id;
                 return `
