@@ -1,9 +1,11 @@
-// YusGym Offline Service Worker v47 (Network-First for HTML, Stale-While-Revalidate for Assets)
-const CACHE_NAME = 'yusgym-offline-v47';
+// YusGym Offline Service Worker v48 (Network-First for HTML, Stale-While-Revalidate for Assets)
+const CACHE_NAME = 'yusgym-offline-v48';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
+  './icons/splash-character.png',
+  './icons/splash-wordmark.png',
   'https://cdn.tailwindcss.com',
   'https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap'
 ];
